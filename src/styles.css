@@ -179,3 +179,9 @@ button { color: inherit; }
   .cooler-control { align-items: flex-start; }
   .login-card { padding: 25px 22px; }
 }
+
+.heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.mode-switch { display: inline-flex; padding: 3px; border-radius: 30px; background: #172235; border: 1px solid rgba(255,255,255,.08); }
+.mode-pill { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 26px; padding: 7px 12px; background: transparent; color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer; transition: .2s; }
+.mode-pill:hover { color: var(--text); }
+.mode-pill.active { background: rgba(0,212,255,.15); color: var(--cyan); }

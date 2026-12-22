@@ -5,3 +5,8 @@ dist/
 .env.*.local
 .DS_Store
 .supabase/
+
+# Local Netlify folder
+.netlify
+
+supabase/.temp/

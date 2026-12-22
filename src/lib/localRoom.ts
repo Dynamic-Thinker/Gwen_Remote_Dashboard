@@ -60,3 +60,26 @@ export async function postRoomCommand(path: '/toggle' | '/speed' | '/cooler', bo
 export function getRoomBaseUrl() {
   return baseUrl;
 }
+
+export type LocalPorticoStatus = {
+  deviceId?: string;
+  wifiConnected?: boolean;
+  ip?: string;
+  mqttConnected?: boolean;
+  eepromValid?: boolean;
+  relays?: Record<string, { name: string; state: boolean }>;
+};
+
+export async function getLocalPorticoStatus(): Promise<LocalPorticoStatus> {
+  const response = await localFetch('/api/devices/portico/status', { method: 'GET' });
+  return response.json() as Promise<LocalPorticoStatus>;
+}
+
+export async function postLocalPorticoRelay(relay: number, state: boolean) {
+  const response = await localFetch('/api/devices/portico/relay', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ relay: String(relay), state: String(state) }),
+  });
+  return response.json();
+}

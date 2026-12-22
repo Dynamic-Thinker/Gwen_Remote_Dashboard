@@ -28,18 +28,25 @@ Deno.serve(async (request: Request) => {
   if (!expectedSecret || receivedSecret !== expectedSecret) return jsonResponse({ error: 'Unauthorized webhook.' }, 401);
 
   try {
-    const event = await request.json();
+    const rawBody = await request.text();
+    if (!rawBody.trim()) {
+      return jsonResponse({ success: true, probe: true });
+    }
+    let event: Record<string, unknown>;
+    try {
+      event = JSON.parse(rawBody) as Record<string, unknown>;
+    } catch {
+      return jsonResponse({ error: 'Invalid JSON payload.' }, 400);
+    }
     const topic = String(event.topic || '');
     const payload = normalizePayload(event.payload);
     const ownerId = Deno.env.get('OWNER_AUTH_USER_ID') || '';
     if (!ownerId) return jsonResponse({ error: 'Webhook is not configured.' }, 500);
 
-    const allowedTopics = new Set([
-      'gwen/devices/portico/state',
-      'gwen/devices/portico/availability',
-      'gwen/devices/portico/ack',
-    ]);
-    if (!allowedTopics.has(topic)) return jsonResponse({ ignored: true, reason: 'Topic not handled.' });
+    const topicMatch = /^gwen\/devices\/([a-z0-9_-]+)\/(state|availability|ack)$/.exec(topic);
+    if (!topicMatch) return jsonResponse({ ignored: true, reason: 'Topic not handled.' });
+    const deviceId = topicMatch[1];
+    const kind = topicMatch[2];
 
     const headers = adminHeaders();
     const eventPayload = payload === undefined ? null : payload;
@@ -47,7 +54,7 @@ Deno.serve(async (request: Request) => {
       method: 'POST',
       headers: { ...headers, Prefer: 'return=minimal' },
       body: JSON.stringify({
-        device_id: 'portico', owner_id: ownerId, topic,
+        device_id: deviceId, owner_id: ownerId, topic,
         payload: eventPayload,
         client_id: event.clientid || null,
         qos: Number.isInteger(event.qos) ? event.qos : null,
@@ -56,11 +63,11 @@ Deno.serve(async (request: Request) => {
     });
     if (!eventResponse.ok) throw new Error(`Could not save device event: ${await eventResponse.text()}`);
 
-    if (topic.endsWith('/state')) {
+    if (kind === 'state') {
       const state = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>;
       const relays = state.relays && typeof state.relays === 'object' ? state.relays : {};
       await upsertStatus(headers, {
-        device_id: 'portico', owner_id: ownerId,
+        device_id: deviceId, owner_id: ownerId,
         online: true,
         wifi_connected: typeof state.wifiConnected === 'boolean' ? state.wifiConnected : null,
         mqtt_connected: typeof state.mqttConnected === 'boolean' ? state.mqttConnected : true,
@@ -71,19 +78,19 @@ Deno.serve(async (request: Request) => {
         last_seen_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
       });
-    } else if (topic.endsWith('/availability')) {
+    } else if (kind === 'availability') {
       const value = plainText(payload);
       await upsertStatus(headers, {
-        device_id: 'portico', owner_id: ownerId,
+        device_id: deviceId, owner_id: ownerId,
         online: value === 'online',
         last_seen_at: value === 'online' ? new Date().toISOString() : null,
         updated_at: new Date().toISOString(),
       });
-    } else if (topic.endsWith('/ack')) {
+    } else if (kind === 'ack') {
       const ack = (payload && typeof payload === 'object' ? payload : {}) as Record<string, unknown>;
       const commandId = String(ack.commandId || ack.command_id || '');
       if (commandId) {
-        await fetch(restUrl(`command_history?command_id=eq.${encodeURIComponent(commandId)}&device_id=eq.portico`), {
+        await fetch(restUrl(`command_history?command_id=eq.${encodeURIComponent(commandId)}&device_id=eq.${encodeURIComponent(deviceId)}`), {
           method: 'PATCH', headers: { ...headers, Prefer: 'return=minimal' },
           body: JSON.stringify({ status: ack.accepted === false ? 'failed' : 'acknowledged', ack_payload: ack, error_message: ack.accepted === false ? 'ESP reported command not accepted.' : null, ack_at: new Date().toISOString() }),
         });

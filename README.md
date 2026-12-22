@@ -7,10 +7,10 @@ Cloud-hosted Gwen Home dashboard using **Netlify + Supabase + EMQX Cloud**. The 
 - Username-only owner login (one manually provisioned Supabase Auth user; no sign-up or password-reset UI).
 - Persistent browser session using Supabase Auth refresh tokens and `localStorage`; the owner logs out explicitly.
 - Separate device routes: `/devices/portico` and `/devices/room`.
-- Portico: authenticated browser → Supabase Edge Function → EMQX Cloud REST Publish API → existing Portico ESP MQTT subscription.
-- Portico live status: EMQX Data Integration HTTP rules → Supabase Edge Function → Postgres → Supabase Realtime.
-- Room: browser → home router → Room ESP `192.168.1.50` local REST endpoints. The hosted page only attempts the first local request after the user presses **Connect to room**.
-- The existing Room ESP's own dashboard is not replaced or removed.
+- Portico: authenticated browser → Supabase Edge Function → EMQX Cloud REST Publish API → existing Portico ESP MQTT subscription (or Local LAN via Room ESP gateway).
+- Room: authenticated browser → Supabase Edge Function (`room-command`) → EMQX Cloud REST Publish API → Room ESP MQTT subscription, **and** Local LAN direct to Room ESP `192.168.1.50` (which also proxies local Portico requests to `192.168.1.51`).
+- Live status (Portico & Room): EMQX Data Integration HTTP rules (`gwen/devices/+/state`, `gwen/devices/+/availability`, `gwen/devices/+/ack`) → `emqx-webhook` Edge Function → Postgres → Supabase Realtime.
+- The existing Room ESP's own local dashboard (`http://192.168.1.50/`) remains intact.
 
 ## Architecture
 
@@ -157,6 +157,7 @@ Deploy:
 ```bash
 supabase functions deploy owner-login --no-verify-jwt
 supabase functions deploy portico-command
+supabase functions deploy room-command
 supabase functions deploy emqx-webhook --no-verify-jwt
 ```
 
