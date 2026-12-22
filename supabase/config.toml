@@ -1,0 +1,10 @@
+project_id = "gwen-remote-dashboard"
+
+[functions.owner-login]
+verify_jwt = false
+
+[functions.portico-command]
+verify_jwt = true
+
+[functions.emqx-webhook]
+verify_jwt = false
