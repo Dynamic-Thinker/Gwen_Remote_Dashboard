@@ -30,7 +30,7 @@ button { color: inherit; }
 .topbar-right { display: flex; gap: 12px; align-items: center; }
 .cloud-pill, .connection-chip { display: inline-flex; align-items: center; gap: 9px; border-radius: 30px; padding: 10px 15px; background: #243349; color: #dbe6f2; font-size: 11px; font-weight: 800; letter-spacing: .7px; white-space: nowrap; }
 .status-dot { width: 9px; height: 9px; display: inline-block; flex: 0 0 auto; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); animation: pulse 1.8s infinite; }
-.connection-chip.is-offline .status-dot { background: var(--orange); box-shadow: 0 0 9px rgba(255,179,71,.55); animation: none; }
+.connection-chip.is-offline .status-dot { background: var(--red); box-shadow: 0 0 10px var(--red); animation: pulse 1.8s infinite; }
 .logout-button, .icon-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid rgba(255,255,255,.09); background: #243349; border-radius: 11px; padding: 10px 13px; cursor: pointer; color: #e4edf8; transition: .2s; }
 .logout-button:hover, .icon-button:hover { border-color: rgba(0,212,255,.45); color: var(--cyan); }
 .device-nav { display: flex; align-items: center; gap: 8px; padding: 13px clamp(18px, 4vw, 48px); background: rgba(23,33,53,.64); border-bottom: 1px solid rgba(255,255,255,.05); }
@@ -190,6 +190,9 @@ button { color: inherit; }
 }
 
 .heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.is-device-offline .appliance-card,
+.cooler-row.is-device-offline { filter: grayscale(.92) brightness(.72); opacity: .6; pointer-events: none; }
+.is-device-offline .appliance-card:hover { transform: none; border-color: rgba(255,255,255,.045); }
 @media (prefers-reduced-motion: reduce) {
   .status-dot, .fan-visual.spin, .loader { animation: none; }
   .icon-button svg { transition: none !important; }

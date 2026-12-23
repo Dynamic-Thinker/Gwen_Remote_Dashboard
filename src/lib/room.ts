@@ -49,6 +49,15 @@ export async function loadRoomStatus() {
   return data as RoomOnlineStatus | null;
 }
 
+export async function refreshRoomStatus() {
+  const { data, error } = await supabase.functions.invoke('device-refresh', {
+    body: { deviceId: 'room' },
+  });
+  if (error) throw error;
+  if (!data?.success) throw new Error(data?.error || 'Could not refresh Room status.');
+  return (data.status ?? null) as RoomOnlineStatus | null;
+}
+
 export async function sendRoomCommand(target: RoomTarget, value: boolean | number) {
   const commandId = crypto.randomUUID();
   const { data, error } = await supabase.functions.invoke('room-command', {

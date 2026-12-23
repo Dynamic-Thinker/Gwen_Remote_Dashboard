@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Lightbulb } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { loadPorticoStatus, sendPorticoCommand, type PorticoStatus, type RelayState } from '../lib/portico';
+import { loadPorticoStatus, refreshPorticoStatus, sendPorticoCommand, type PorticoStatus, type RelayState } from '../lib/portico';
 import { RefreshButton } from '../components/RefreshButton';
 
 const relays = [
@@ -27,14 +27,16 @@ export function PorticoPage() {
 
   const refresh = useCallback(async () => {
     try {
-      const next = await loadPorticoStatus();
+      setError('');
+      const next = await refreshPorticoStatus();
       setStatus(next);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load Portico status.');
+      setError(e instanceof Error ? e.message : 'Could not refresh Portico status.');
     }
   }, []);
 
   useEffect(() => {
+    void loadPorticoStatus().then(setStatus).catch(() => {});
     void refresh();
     const channel = supabase
       .channel('gwen-portico-status')
@@ -50,13 +52,11 @@ export function PorticoPage() {
         }
       })
       .subscribe();
-    const timer = window.setInterval(() => void refresh(), 15000);
-    return () => { window.clearInterval(timer); void supabase.removeChannel(channel); };
+    return () => { void supabase.removeChannel(channel); };
   }, [refresh]);
 
   const relayStates = useMemo(() => status?.relays ?? status?.raw_payload?.relays ?? emptyRelays, [status]);
   const online = status?.online === true;
-  const mqttConnected = status?.mqtt_connected ?? status?.raw_payload?.mqttConnected ?? null;
 
   async function setRelay(relay: number, nextState: boolean) {
     setError('');
@@ -82,7 +82,7 @@ export function PorticoPage() {
           <h2>Portico</h2>
         </div>
         <div className="heading-actions">
-          <div className={`connection-chip ${online ? 'is-online' : 'is-offline'}`}><span className="status-dot" />{online ? 'ONLINE' : 'STATUS UNKNOWN'}</div>
+          <div className={`connection-chip ${online ? 'is-online' : 'is-offline'}`}><span className="status-dot" />{online ? 'ONLINE' : 'OFFLINE'}</div>
           <RefreshButton onRefresh={refresh} title="Refresh Portico status" />
         </div>
       </div>
@@ -90,7 +90,7 @@ export function PorticoPage() {
       {error && <div className="banner banner-error">{error}</div>}
       {notice && <div className="banner banner-info">{notice}</div>}
 
-      <div className="appliance-grid portico-grid">
+      <div className={`appliance-grid portico-grid ${!online ? 'is-device-offline' : ''}`}>
         {relays.map(item => {
           const isOn = Boolean(relayStates[item.key]?.state);
           const pending = busyRelay === item.id;
@@ -116,7 +116,7 @@ export function PorticoPage() {
               <div className="control-row">
                 <span className="control-caption">Relay {item.id}</span>
                 <label className="switch" aria-label={`${isOn ? 'Turn off' : 'Turn on'} ${item.name}`}>
-                  <input type="checkbox" checked={isOn} disabled={pending || mqttConnected === false} onChange={e => void setRelay(item.id, e.target.checked)}/>
+                  <input type="checkbox" checked={isOn} disabled={pending || !online} onChange={e => void setRelay(item.id, e.target.checked)}/>
                   <span className="slider"/>
                 </label>
               </div>

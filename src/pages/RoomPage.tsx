@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Fan, Lightbulb, Plug, Power } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { initialRoomState, loadRoomStatus, sendRoomCommand, type RoomOnlineStatus, type RoomState, type RoomTarget } from '../lib/room';
+import { initialRoomState, loadRoomStatus, refreshRoomStatus, sendRoomCommand, type RoomOnlineStatus, type RoomState, type RoomTarget } from '../lib/room';
 import { RefreshButton } from '../components/RefreshButton';
 
 export function RoomPage() {
@@ -13,14 +13,16 @@ export function RoomPage() {
 
   const refresh = useCallback(async () => {
     try {
-      const next = await loadRoomStatus();
+      setError('');
+      const next = await refreshRoomStatus();
       setStatus(next);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not load Room status.');
+      setError(e instanceof Error ? e.message : 'Could not refresh Room status.');
     }
   }, []);
 
   useEffect(() => {
+    void loadRoomStatus().then(setStatus).catch(() => {});
     void refresh();
     const channel = supabase
       .channel('gwen-room-status')
@@ -36,9 +38,7 @@ export function RoomPage() {
         }
       })
       .subscribe();
-    const timer = window.setInterval(() => void refresh(), 15000);
     return () => {
-      window.clearInterval(timer);
       void supabase.removeChannel(channel);
     };
   }, [refresh]);
@@ -58,8 +58,7 @@ export function RoomPage() {
   }, [status]);
 
   const isOnline = status?.online === true;
-  const mqttConnected = status?.mqtt_connected ?? status?.raw_payload?.mqttConnected ?? null;
-  const canControl = mqttConnected !== false;
+  const canControl = isOnline;
 
   async function runRoomAction(target: RoomTarget, value: boolean | number) {
     if (busy || !canControl) return;
@@ -86,7 +85,7 @@ export function RoomPage() {
           <h2>Ashraq's Room</h2>
         </div>
         <div className="heading-actions">
-          <div className={`connection-chip ${isOnline ? 'is-online' : 'is-offline'}`}><span className="status-dot" />{isOnline ? 'ONLINE' : 'STATUS UNKNOWN'}</div>
+          <div className={`connection-chip ${isOnline ? 'is-online' : 'is-offline'}`}><span className="status-dot" />{isOnline ? 'ONLINE' : 'OFFLINE'}</div>
           <RefreshButton onRefresh={refresh} title="Refresh room state" />
         </div>
       </div>
@@ -94,7 +93,7 @@ export function RoomPage() {
       {error && <div className="banner banner-error">{error}</div>}
       {notice && <div className="banner banner-info">{notice}</div>}
 
-      <div className="appliance-grid room-grid">
+      <div className={`appliance-grid room-grid ${!isOnline ? 'is-device-offline' : ''}`}>
         <article className={`card appliance-card main-power-card ${state.main ? 'appliance-on' : ''}`}>
           <div className="main-switch-layout">
             <div><p className="eyebrow">MASTER CONTROL</p><h3>Master Switch</h3></div>
@@ -126,7 +125,7 @@ export function RoomPage() {
         </article>
       </div>
 
-      <div className="cooler-row card">
+      <div className={`cooler-row card ${!isOnline ? 'is-device-offline' : ''}`}>
         <div><h3>Mini Cooler</h3><p>Choose its operating mode.</p></div>
         <div className="cooler-control">
           <div className="cooler-switch">{(['OFF', 'ON', 'AUTO'] as const).map((label, index) => <button key={label} className={state.cooler === index ? `cooler-option active pos-${index}` : 'cooler-option'} disabled={!canControl || busy} onClick={() => void runRoomAction('cooler', index)}>{label}</button>)}</div>
