@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { LogOut, RadioTower, Home, Wifi } from 'lucide-react';
+import { LogOut, RadioTower, Home } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider';
 
 export function AppShell() {
@@ -22,7 +22,6 @@ export function AppShell() {
           </div>
         </div>
         <div className="topbar-right">
-          <div className="cloud-pill"><span className="status-dot" /> CLOUD DASHBOARD</div>
           <button className="logout-button" onClick={handleLogout} title="Logout">
             <LogOut size={16} /><span>Logout</span>
           </button>
@@ -36,8 +35,6 @@ export function AppShell() {
         <NavLink to="/devices/room" className={({ isActive }) => `device-nav-link ${isActive ? 'active' : ''}`}>
           <Home size={17} /> Ashraq's Room
         </NavLink>
-        <div className="nav-spacer" />
-        <span className="nav-note"><Wifi size={14} /> Remote + local paths</span>
       </nav>
 
       <main className="page-content"><Outlet /></main>
