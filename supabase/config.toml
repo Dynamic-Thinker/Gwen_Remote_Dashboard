@@ -9,8 +9,5 @@ verify_jwt = true
 [functions.room-command]
 verify_jwt = true
 
-[functions.device-refresh]
-verify_jwt = true
-
 [functions.emqx-webhook]
 verify_jwt = false

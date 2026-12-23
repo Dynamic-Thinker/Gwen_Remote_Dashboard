@@ -36,7 +36,9 @@ export function PorticoPage() {
   }, []);
 
   useEffect(() => {
-    void loadPorticoStatus().then(setStatus).catch(() => {});
+    void loadPorticoStatus().then(row => {
+      if (row) setStatus({ ...row, online: false });
+    }).catch(() => {});
     void refresh();
     const channel = supabase
       .channel('gwen-portico-status')

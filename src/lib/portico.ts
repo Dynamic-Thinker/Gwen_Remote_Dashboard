@@ -35,8 +35,8 @@ export async function loadPorticoStatus() {
 }
 
 export async function refreshPorticoStatus() {
-  const { data, error } = await supabase.functions.invoke('device-refresh', {
-    body: { deviceId: 'portico' },
+  const { data, error } = await supabase.functions.invoke('portico-command', {
+    body: { action: 'ping', commandId: crypto.randomUUID() },
   });
   if (error) throw error;
   if (!data?.success) throw new Error(data?.error || 'Could not refresh Portico status.');

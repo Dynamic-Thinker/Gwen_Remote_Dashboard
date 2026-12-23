@@ -22,7 +22,9 @@ export function RoomPage() {
   }, []);
 
   useEffect(() => {
-    void loadRoomStatus().then(setStatus).catch(() => {});
+    void loadRoomStatus().then(row => {
+      if (row) setStatus({ ...row, online: false });
+    }).catch(() => {});
     void refresh();
     const channel = supabase
       .channel('gwen-room-status')

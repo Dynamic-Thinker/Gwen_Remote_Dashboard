@@ -1,4 +1,4 @@
-import { adminHeaders, corsHeaders, getAllowedOrigins, getPublicSupabaseKey, jsonResponse, restUrl } from '../_shared/http.ts';
+import { adminHeaders, corsHeaders, getAllowedOrigins, getPublicSupabaseKey, jsonResponse, pingDeviceAndSyncStatus, restUrl } from '../_shared/http.ts';
 
 Deno.serve(async (request: Request) => {
   const cors = corsHeaders(request);
@@ -28,12 +28,7 @@ Deno.serve(async (request: Request) => {
     if (user.id !== ownerId) return jsonResponse({ error: 'Not authorized.' }, 403, cors);
 
     const body = await request.json();
-    const relay = Number(body.relay);
-    const state = body.state;
     const commandId = String(body.commandId || crypto.randomUUID());
-    if (!Number.isInteger(relay) || relay < 1 || relay > 4 || typeof state !== 'boolean') {
-      return jsonResponse({ error: 'Invalid command. Relay must be 1–4 and state must be boolean.' }, 400, cors);
-    }
     if (!/^[a-zA-Z0-9-]{8,80}$/.test(commandId)) {
       return jsonResponse({ error: 'Invalid command ID.' }, 400, cors);
     }
@@ -43,6 +38,25 @@ Deno.serve(async (request: Request) => {
     const emqxSecret = Deno.env.get('EMQX_API_SECRET') || '';
     if (!emqxBase || !emqxKey || !emqxSecret) {
       return jsonResponse({ error: 'MQTT publishing service is not configured.' }, 500, cors);
+    }
+    const emqxAuthHeader = `Basic ${btoa(`${emqxKey}:${emqxSecret}`)}`;
+
+    if (body.action === 'ping') {
+      const result = await pingDeviceAndSyncStatus({
+        deviceId: 'portico',
+        clientId: 'gwen-portico-esp01',
+        ownerId,
+        commandId,
+        emqxBase,
+        emqxAuthHeader,
+      });
+      return jsonResponse({ success: true, ...result }, 200, cors);
+    }
+
+    const relay = Number(body.relay);
+    const state = body.state;
+    if (!Number.isInteger(relay) || relay < 1 || relay > 4 || typeof state !== 'boolean') {
+      return jsonResponse({ error: 'Invalid command. Relay must be 1–4 and state must be boolean.' }, 400, cors);
     }
 
     const admin = adminHeaders();

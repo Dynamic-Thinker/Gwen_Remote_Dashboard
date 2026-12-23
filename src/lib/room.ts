@@ -50,8 +50,8 @@ export async function loadRoomStatus() {
 }
 
 export async function refreshRoomStatus() {
-  const { data, error } = await supabase.functions.invoke('device-refresh', {
-    body: { deviceId: 'room' },
+  const { data, error } = await supabase.functions.invoke('room-command', {
+    body: { action: 'ping', commandId: crypto.randomUUID() },
   });
   if (error) throw error;
   if (!data?.success) throw new Error(data?.error || 'Could not refresh Room status.');
